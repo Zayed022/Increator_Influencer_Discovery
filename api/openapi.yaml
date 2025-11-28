@@ -1,0 +1,182 @@
+openapi: 3.0.3
+info:
+  title: InCreator Influencer Discovery API
+  version: 0.1.0
+
+servers:
+  - url: https://api.increator.ai/v1
+
+security:
+  - ApiKeyAuth: []
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    CreatorSummary:
+      type: object
+      properties:
+        creator_id:
+          type: string
+          format: uuid
+        primary_handle:
+          type: string
+        display_name:
+          type: string
+        primary_platform:
+          type: string
+          enum: [instagram, youtube, tiktok, x]
+        country:
+          type: string
+        language:
+          type: string
+        niches:
+          type: array
+          items:
+            type: string
+        followers_total:
+          type: integer
+        avg_engagement_rate:
+          type: number
+        brand_safety_score:
+          type: number
+
+    SearchCreatorsRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Free-text query; required for semantic search
+        countries:
+          type: array
+          items:
+            type: string
+        platforms:
+          type: array
+          items:
+            type: string
+            enum: [instagram, youtube, tiktok, x]
+        min_followers:
+          type: integer
+        max_followers:
+          type: integer
+        min_engagement_rate:
+          type: number
+        niches:
+          type: array
+          items:
+            type: string
+        page:
+          type: integer
+          default: 1
+        page_size:
+          type: integer
+          default: 50
+        sort_by:
+          type: string
+          enum: [relevance, followers, engagement, brand_fit]
+          default: relevance
+
+    SearchCreatorsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreatorSummary"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    SimilarCreatorsRequest:
+      type: object
+      properties:
+        creator_id:
+          type: string
+          format: uuid
+        k:
+          type: integer
+          default: 50
+
+    SimilarCreatorsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreatorSummary"
+
+paths:
+  /creators/search:
+    post:
+      summary: Search creators with filters and semantic relevance
+      operationId: searchCreators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchCreatorsRequest"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchCreatorsResponse"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+
+  /creators/similar:
+    post:
+      summary: Find creators similar to the given creator
+      operationId: similarCreators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimilarCreatorsRequest"
+      responses:
+        "200":
+          description: Similar creators
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimilarCreatorsResponse"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+
+  /creators/{creator_id}:
+    get:
+      summary: Get full creator profile
+      operationId: getCreator
+      parameters:
+        - in: path
+          name: creator_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Creator details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSummary"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
